@@ -1,0 +1,37 @@
+LAST WEEK REPORT 2026-11-23 15:20 macdonald-pi
+Names: Zack Macdonald, Zack Macdonald
+R1 flask 3.1.3 | paho-mqtt 2.2.0
+R1 flask 3.1.3 | paho-mqtt 2.2.0
+R2 GET /     -> 200
+R3 GET /nope -> 404
+R4 network address, before -> 000
+R5 network address, after  -> 200
+R6 5000/tcp                   ALLOW       Anywhere                  
+R6 5000/tcp (v6)              ALLOW       Anywhere (v6)             
+R7 /          is text/html; charset=utf-8
+R8 /api/light is application/json
+R9 {"pct":70.1,"sp":70.0,"station":"s01","status":"online","updated":"16:02:13"}
+R9 {"pct":70.1,"sp":70.0,"station":"s01","status":"online","updated":"16:02:16"}
+R10 node stopped: {"pct":70.1,"sp":70.0,"station":"s01","status":"online","updated":"16:02:21"}
+R11 {"ok":true,"sp":30.0}
+R12 GET /api/setpoint -> 405
+
+Last Week check 2026-11-23 15:54:05 host macdonald-pi
+ 1 PASS  page answers on localhost                  200 text/html
+ 2 PASS  page answers on 192.168.0.144              200
+ 3 PASS  /api/light answers with JSON               200 application/json
+ 4 PASS  unknown path /nope is refused              404
+ 5 PASS  readings are live (two reads, 3 s apart)   44.8 -> 49.4  status online
+ 6 PASS  GET /api/setpoint is refused               405
+ 7 PASS  POST sp=70 reaches bench/s01/cmd           200 heard ['sp:70']
+ 8 PASS  reading follows the setpoint (49.4 -> 70)  within 3 points after 5 s
+RESULT 8/8  station s01  host macdonald-pi  2026-11-23 15:54
+
+W1 One Set press, hop by hop, from browser back to browser:
+Set: pressing set makes you able to hop back from broswer to web server to broker.
+W2 Why does the dict "latest" exist? One sentence:
+It decouples two asynchronous rythm. MQTT sending data, and HTTP requesting data.
+W3 How old can the number on the page be, in seconds, and why:
+It depends but can usually be 2-4seconds if each run is 1-2 seconds.
+
+
