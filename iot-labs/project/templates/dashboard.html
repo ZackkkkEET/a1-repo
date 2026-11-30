@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project dashboard</title>
+<style>
+  /* Make it yours: change these four colours. */
+  :root { --page: #f3f5f0; --ink: #16211b; --main: #1e7a4c; --line: #b9772e; }
+  body   { font-family: system-ui, sans-serif; background: var(--page); color: var(--ink); margin: 0; padding: 1rem; }
+  .card  { max-width: 36rem; margin: 0 auto; background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 1.1rem 1.3rem; }
+  h1     { margin: 0 0 .2rem; font-size: 1.4rem; }
+  small  { color: #5a675f; }
+  #status { float: right; padding: .15rem .8rem; border-radius: 99px; font-weight: 700; background: #e5e5e5; }
+  #status.online  { background: #e3f1e8; color: #14532f; }
+  #status.offline { background: #fbe7ec; color: #c41e4a; }
+  #tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .6rem; margin: 1rem 0; }
+  .tile  { border: 1px solid #d5dcd3; border-radius: 10px; padding: .5rem .7rem; }
+  .tile b { display: block; font: 700 1.5rem ui-monospace, monospace; overflow-wrap: anywhere; }
+  svg    { display: block; width: 100%; height: 130px; background: var(--page); border-radius: 8px; }
+  .row   { margin: .6rem 0; }
+  input  { width: 8rem; font-size: 1.05rem; padding: .3rem; }
+  button { font-size: 1.05rem; padding: .35rem 1rem; background: var(--main); color: #fff; border: 0; border-radius: 8px; margin-right: .4rem; }
+</style>
+</head>
+<body>
+<div class="card">
+  <span id="status">...</span>
+  <h1 id="title">Project dashboard</h1>
+  <small>board: <span id="board">?</span>, updated <span id="updated">--</span></small>
+
+  <div id="tiles"></div>
+
+  <div id="chartbox" hidden>
+    <svg viewBox="0 0 300 100" preserveAspectRatio="none">
+      <line id="target" x1="0" x2="300" y1="-10" y2="-10" stroke="var(--line)" stroke-width="2" stroke-dasharray="6 4"/>
+      <polyline id="trace" points="" fill="none" stroke="var(--main)" stroke-width="2.5"/>
+    </svg>
+    <small id="chartnote"></small>
+  </div>
+
+  <div id="controls"></div>
+  <div id="buttons" class="row"></div>
+  <small id="msg"></small>
+</div>
+
+<script>
+const points = [];                 // the last 60 values of the charted name
+let built = "";                    // which controls are on the page now
+
+function el(id) { return document.getElementById(id); }
+
+async function send(name, value) {
+  const r = await fetch("/api/set", { method: "POST", body: new URLSearchParams({name: name, value: value}) });
+  const d = await r.json();
+  el("msg").textContent = d.ok ? "sent " + d.name + " = " + d.value : d.error;
+}
+
+function build(d) {                // make the boxes and buttons the project asked for
+  const names = Object.keys(d.controls);
+  const signature = d.title + "|" + names.join() + "|" + d.buttons.join();
+  if (signature === built) return;
+  built = signature;
+  points.length = 0;
+  el("controls").innerHTML = names.map(n =>
+    '<div class="row">' + n + ': <input id="c_' + n + '" value="' + d.controls[n] + '"> ' +
+    '<button onclick="send(\'' + n + '\', el(\'c_' + n + '\').value)">Set</button></div>').join("");
+  el("buttons").innerHTML = d.buttons.map(n =>
+    '<button onclick="send(\'' + n + '\', 1)">' + n + '</button>').join("");
+}
+
+async function refresh() {
+  try {
+    const r = await fetch("/api/state");
+    const d = await r.json();
+    el("title").textContent = d.title;
+    document.title = d.title;
+    el("status").textContent = d.status;
+    el("status").className = d.status;
+    el("board").textContent = d.board;
+    el("updated").textContent = d.updated || "--";
+    build(d);
+    el("tiles").innerHTML = Object.keys(d.values).map(n =>
+      '<div class="tile"><small>' + n + '</small><b>' + d.values[n] + '</b></div>').join("");
+    const v = d.values[d.chart];
+    el("chartbox").hidden = typeof v !== "number";
+    if (typeof v === "number") {
+      points.push(v);
+      if (points.length > 60) points.shift();
+      const top = Math.max(100, ...points);
+      el("trace").setAttribute("points", points.map((p, i) => (i * 5) + "," + (100 - p / top * 100)).join(" "));
+      const t = d.controls[d.line];
+      const y = typeof t === "number" ? 100 - t / top * 100 : -10;
+      el("target").setAttribute("y1", y);
+      el("target").setAttribute("y2", y);
+      el("chartnote").textContent = "last 60 values of " + d.chart + " (0 to " + top + ")" + (typeof t === "number" ? ", dashed: " + d.line : "");
+    }
+  } catch (e) {
+    el("status").textContent = "no server";
+    el("status").className = "offline";
+  }
+}
+
+setInterval(refresh, 1000);
+refresh();
+</script>
+</body>
+</html>
