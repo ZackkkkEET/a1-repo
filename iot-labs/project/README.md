@@ -1,4 +1,4 @@
-cat > README.md << 'EOF'
+LIA IOT -Zack Macdonald & Zachary Lapointe
 **Smart night light**
 
 The LED turns on when the room gets dark. A web page HMI shows the light level,
@@ -47,4 +47,4 @@ Settings used: threshold 30, margin 5. Room light about 55, covered 6.5.
 | M4 No flicker | Cover 10 s, then uncover | switches rises by exactly 1 | switches 3 -> 4 | PASS |
 | C1 Dim | Cover halfway, then fully | brightness rises, LED brighter | brightness 40 (half), 100 (full) | PASS |
 | C2 Lamp-on time | Cover for 10 s, then uncover | on_seconds counts to about 10, back to 0 | Counted to about 10, back to 0 | PASS |
-EOF
+
